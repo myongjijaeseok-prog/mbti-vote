@@ -1,0 +1,78 @@
+20260514
+
+Dashboard Link
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>MBTI 실시간 투표 결과</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f8f9fa; margin: 0; padding: 16px; }
+    h2 { text-align: center; color: #333; }
+    .charts { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+    .chart-box { background: white; border-radius: 12px; padding: 20px;
+                 box-shadow: 0 2px 8px rgba(0,0,0,0.1); width: 380px; }
+    canvas { max-width: 100%; }
+    #updated { text-align: center; color: #999; font-size: 12px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h2>📊 성별 & MBTI 실시간 투표 결과</h2>
+  <div class="charts">
+    <div class="chart-box">
+      <h3 style="text-align:center">성별</h3>
+      <canvas id="genderChart"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3 style="text-align:center">MBTI</h3>
+      <canvas id="mbtiChart"></canvas>
+    </div>
+  </div>
+  <p id="updated"></p>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyXd1TJ3WWTmt1AFofCGJEg_UC06tr3om29kSlt2bKH-uyDWNm1ym2CE9zfSOOs1gE/exec';
+
+  // 차트 초기화
+  const genderChart = new Chart(document.getElementById('genderChart'), {
+    type: 'pie',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: ['#4285F4','#EA4335'] }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  const mbtiChart = new Chart(document.getElementById('mbtiChart'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: '#4285F4', label: '인원수' }] },
+    options: { plugins: { legend: { display: false } },
+               scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  // 데이터 가져와서 차트 갱신
+  async function fetchAndUpdate() {
+    try {
+      const res = await fetch(API_URL + '?t=' + Date.now()); // 캐시 방지
+      const data = await res.json();
+
+      // 성별 차트 갱신
+      genderChart.data.labels = data.gender.map(d => d.label);
+      genderChart.data.datasets[0].data = data.gender.map(d => d.value);
+      genderChart.update();
+
+      // MBTI 차트 갱신
+      mbtiChart.data.labels = data.mbti.map(d => d.label);
+      mbtiChart.data.datasets[0].data = data.mbti.map(d => d.value);
+      mbtiChart.update();
+
+      document.getElementById('updated').textContent =
+        '마지막 갱신: ' + new Date().toLocaleTimeString('ko-KR');
+    } catch (e) {
+      console.error('데이터 로딩 실패:', e);
+    }
+  }
+
+  fetchAndUpdate(); // 첫 로딩
+  setInterval(fetchAndUpdate, 30000); // 30초마다 자동 갱신
+</script>
+</body>
+</html>
